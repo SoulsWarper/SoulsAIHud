@@ -1,4 +1,4 @@
-/* Souls AI HUD 1.3.4 — native legacy HUD host */
+/* Souls AI HUD 1.4.0 — floating root-level UI window */
 (function(){
 "use strict";
 var PARAMS=[{"key":"lookAheadKv","def":0.6,"kind":"number","step":0.05,"group":"Руление","label":"Скоростное упреждение","hint":"Коэффициент скоростного упреждения руления: большее значение обычно переносит цель дальше вперёд и усиливает срезку. Точная формула 0.40 не подтверждена. По умолчанию: 0.6."},{"key":"minStTargetDist","def":4.5,"kind":"number","step":0.5,"group":"Руление","label":"Минимальная дистанция цели","hint":"Минимальная дистанция до цели руления, м. В тестах малые значения делали руление резким, большие — более ранним. Точное взаимодействие с lookAheadKv неизвестно. По умолчанию: 4.5."},{"key":"planErrorSmoothing","def":true,"kind":"bool","step":null,"group":"Руление","label":"Сглаживание ошибки плана","hint":"Включает сглаживание ошибки плана. Может влиять на устойчивость и задержку коррекции; точный алгоритм и эффект на прицепе не установлены. По умолчанию: true."},{"key":"str","def":1,"kind":"number","step":0.05,"group":"Руление","label":"str","hint":"Числовой коэффициент str. Точное назначение в доступном справочнике не раскрыто. По умолчанию: 1."},{"key":"stt","def":0.5,"kind":"number","step":0.05,"group":"Руление","label":"stt","hint":"Числовой коэффициент stt. Точное назначение в доступном справочнике не раскрыто. По умолчанию: 0.5."},{"key":"staticFrictionCoefMult","def":0.95,"kind":"number","step":0.05,"group":"Скорость и тяга","label":"Множитель сцепления","hint":"Множитель расчётного сцепления. В наших тестах влияет на планируемые скорости в поворотах, эффект зависит от риска и покрытия. Не меняет физику шин. По умолчанию: 0.95."},{"key":"throttleKp","def":0.5,"kind":"number","step":0.05,"group":"Скорость и тяга","label":"Коэффициент газа","hint":"Предположительно пропорциональный коэффициент регулятора газа. В предыдущих испытаниях заметный эффект не установлен. По умолчанию: 0.5."},{"key":"targetSpeedSmootherRate","def":10,"kind":"number","step":1,"group":"Скорость и тяга","label":"Сглаживание скорости","hint":"Предполагаемая скорость сглаживания целевой скорости. Точная формула и влияние на ходу не установлены. По умолчанию: 10."},{"key":"throttleTcs","def":"on","kind":"onoff","step":null,"group":"Скорость и тяга","label":"Контроль пробуксовки","hint":"Переключатель контроля пробуксовки газом; конкретный алгоритм штатного AI не раскрыт. По умолчанию: on."},{"key":"understeerThrottleControl","def":"on","kind":"onoff","step":null,"group":"Стабилизация","label":"Газ при недостаточной поворачиваемости","hint":"Предположительно корректирует газ при недостаточной поворачиваемости; on — включено, off — выключено. По умолчанию: on."},{"key":"oversteerThrottleControl","def":"on","kind":"onoff","step":null,"group":"Стабилизация","label":"Газ при избыточной поворачиваемости","hint":"Предположительно корректирует газ при избыточной поворачиваемости; точная логика неизвестна. По умолчанию: on."},{"key":"underSteerBrakeControl","def":"on","kind":"onoff","step":null,"group":"Стабилизация","label":"Торможение при недостаточной поворачиваемости","hint":"Предположительно регулирует торможение при недостаточной поворачиваемости; это не настройка штатной ESC автомобиля. По умолчанию: on."},{"key":"abBrakeControl","def":"on","kind":"onoff","step":null,"group":"Стабилизация","label":"abBrakeControl","hint":"Переключатель алгоритма торможения AI. Расшифровка ab и точная логика не установлены. По умолчанию: on."},{"key":"turnForceCoef","def":2,"kind":"number","step":0.1,"group":"Планировщик","label":"Коэффициент turnForce","hint":"Коэффициент силы поворота планировщика (предположительно). В испытаниях изменение не дало видимого эффекта. По умолчанию: 2."},{"key":"springForceIntegratorDispLim","def":0.1,"kind":"number","step":0.01,"group":"Планировщик","label":"Лимит смещения интегратора","hint":"Предполагаемый предел смещения интегратора пружинной оптимизации пути. Отдельно ещё не проверен. По умолчанию: 0.1."},{"key":"edgeDist","def":0,"kind":"number","step":0.5,"group":"Планировщик","label":"edgeDist","hint":"Предполагаемый отступ от границы дорожного коридора. Значения от −2 до 4 не дали видимого эффекта при изменении на ходу. По умолчанию: 0."},{"key":"applyWidthMarginOffset","def":true,"kind":"bool","step":null,"group":"Планировщик","label":"Учёт ширины","hint":"Предположительно включает учёт запаса по ширине. В совместных тестах с edgeDist эффекта не обнаружено. По умолчанию: true."},{"key":"driveStyle","def":"default","kind":"text","step":null,"group":"Планировщик","label":"Стиль вождения","hint":"Строковое обозначение стиля вождения. Подтверждено default; остальные значения требуют проверки. По умолчанию: default."},{"key":"awarenessForceCoef","def":0.25,"kind":"number","step":0.05,"group":"Окружение","label":"awarenessForceCoef","hint":"Предположительно коэффициент реакции на окружение. Точная логика и единицы неизвестны. По умолчанию: 0.25."},{"key":"trafficWaitTime","def":2,"kind":"number","step":0.5,"group":"Окружение","label":"Время ожидания","hint":"Предположительно время ожидания в дорожном трафике. Точные условия применения не установлены. По умолчанию: 2."},{"key":"enableElectrics","def":true,"kind":"bool","step":null,"group":"Окружение","label":"Электрооборудование","hint":"Предположительно разрешает AI управлять электрооборудованием. Конкретный набор устройств не подтверждён. По умолчанию: true."}];
@@ -74,7 +74,144 @@ angular.module('beamng.apps').directive('saiChoice',function choiceDirective(){
     rebuild(scope.$eval(attrs.saiOptions));
   }};
 });
-angular.module('beamng.apps').directive('soulsAiHud',['$interval',function($interval){return {restrict:'EA',replace:true,templateUrl:ROOT+'app.html',link:function(scope,element){
+function defaultWindowRect(vw,vh){
+  return {x:Math.max(0,vw-Math.min(390,vw)-24),y:Math.max(0,Math.min(90,vh-Math.min(580,vh))),w:390,h:580,collapsed:false};
+}
+function fitWindowRect(rect,vw,vh,visibleHeight){
+  vw=Math.max(1,vw);vh=Math.max(1,vh);
+  function n(v,d){return typeof v==='number'&&isFinite(v)?v:d;}
+  function clamp(v,min,max){return Math.max(min,Math.min(v,max));}
+  var d=defaultWindowRect(vw,vh), r=rect||{};
+  var w=clamp(n(r.w,d.w),Math.min(300,vw),vw);
+  var h=clamp(n(r.h,d.h),Math.min(300,vh),vh);
+  var collapsed=r.collapsed===true;
+  var displayH=collapsed?clamp(n(visibleHeight,140),1,vh):h;
+  return {x:Math.round(clamp(n(r.x,d.x),0,Math.max(0,vw-w))),y:Math.round(clamp(n(r.y,d.y),0,Math.max(0,vh-displayH))),w:Math.round(w),h:Math.round(h),collapsed:collapsed};
+}
+function attachFloatingGeometry(scope,element,$window){
+  var panel=element[0], doc=panel.ownerDocument, key='souls.aihud.window.v1';
+  var saved=null, dead=false, gesture=null, frame=null, observer=null;
+  var header=panel.querySelector('header');
+  var grips=Array.prototype.slice.call(panel.querySelectorAll('[data-sai-resize]'));
+  function viewport(){return {w:Math.max(1,$window.innerWidth||doc.documentElement.clientWidth||1),h:Math.max(1,$window.innerHeight||doc.documentElement.clientHeight||1)};}
+  try{saved=JSON.parse($window.localStorage.getItem(key));}catch(e){}
+  var vp=viewport(), rect=fitWindowRect(saved||defaultWindowRect(vp.w,vp.h),vp.w,vp.h);
+  scope.collapsed=rect.collapsed;
+  function paint(){
+    if(dead)return;
+    var vp=viewport();
+    rect.collapsed=scope.collapsed===true;
+    rect=fitWindowRect(rect,vp.w,vp.h,rect.collapsed?panel.getBoundingClientRect().height:undefined);
+    panel.style.width=rect.w+'px';panel.style.height=rect.collapsed?'auto':rect.h+'px';
+    panel.style.maxHeight=vp.h+'px';
+    if(rect.collapsed)rect=fitWindowRect(rect,vp.w,vp.h,panel.getBoundingClientRect().height);
+    panel.style.left=rect.x+'px';panel.style.top=rect.y+'px';
+  }
+  function schedule(){
+    if(dead||frame!==null)return;
+    if(typeof $window.requestAnimationFrame!=='function'){paint();return;}
+    frame=$window.requestAnimationFrame(function(){frame=null;paint();});
+  }
+  function save(){try{$window.localStorage.setItem(key,JSON.stringify(rect));}catch(e){}}
+  function end(e){
+    if(!gesture)return;
+    gesture=null;panel.classList.remove('sai-moving');
+    doc.removeEventListener('mousemove',move,true);doc.removeEventListener('mouseup',end,true);
+    $window.removeEventListener('blur',end);
+    paint();save();
+    if(e&&e.type==='mouseup'){e.preventDefault();e.stopPropagation();}
+  }
+  function move(e){
+    if(!gesture)return;
+    e.preventDefault();e.stopPropagation();
+    var dx=e.clientX-gesture.mx,dy=e.clientY-gesture.my, vp=viewport(), start=gesture.rect;
+    if(gesture.kind==='move'){rect.x=start.x+dx;rect.y=start.y+dy;}
+    else {
+      if(gesture.kind.indexOf('e')!==-1)rect.w=Math.max(Math.min(300,vp.w),Math.min(vp.w-start.x,start.w+dx));
+      if(!scope.collapsed&&gesture.kind.indexOf('s')!==-1)rect.h=Math.max(Math.min(300,vp.h),Math.min(vp.h-start.y,start.h+dy));
+    }
+    paint();
+  }
+  function begin(e,kind){
+    if(dead||e.button!==0||gesture)return;
+    if(kind==='move'){
+      var target=e.target;
+      while(target&&target!==header){
+        if(/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(target.tagName||''))return;
+        target=target.parentNode;
+      }
+    }
+    if(scope.collapsed&&kind==='s')return;
+    e.preventDefault();e.stopPropagation();paint();
+    gesture={kind:kind,mx:e.clientX,my:e.clientY,rect:{x:rect.x,y:rect.y,w:rect.w,h:rect.h}};
+    panel.classList.add('sai-moving');
+    doc.addEventListener('mousemove',move,true);doc.addEventListener('mouseup',end,true);
+    $window.addEventListener('blur',end);
+  }
+  function drag(e){begin(e,'move');}
+  function resize(e){begin(e,e.currentTarget.getAttribute('data-sai-resize'));}
+  function resizeViewport(){paint();schedule();}
+  function reset(){
+    end();
+    var vp=viewport();
+    rect=defaultWindowRect(vp.w,vp.h);rect.collapsed=scope.collapsed===true;paint();save();schedule();
+  }
+  scope.resetWindowGeometry=reset;
+  panel.style.position='absolute';panel.style.right='auto';panel.style.bottom='auto';
+  panel.style.pointerEvents='auto';panel.style.margin='0';
+  if(header)header.addEventListener('mousedown',drag);
+  grips.forEach(function(g){g.addEventListener('mousedown',resize);});
+  $window.addEventListener('resize',resizeViewport);
+  var unwatch=scope.$watch('collapsed',function(v,old){paint();if(v!==old)save();schedule();});
+  var unwatchHeight;
+  if(typeof $window.ResizeObserver==='function'){observer=new $window.ResizeObserver(schedule);observer.observe(panel);}
+  else unwatchHeight=scope.$watch(function(){return scope.collapsed?panel.offsetHeight:0;},schedule);
+  paint();schedule();
+  scope.$on('$destroy',function(){
+    end();dead=true;
+    if(frame!==null&&typeof $window.cancelAnimationFrame==='function')$window.cancelAnimationFrame(frame);
+    if(observer)observer.disconnect();
+    if(unwatchHeight)unwatchHeight();
+    unwatch();
+    if(header)header.removeEventListener('mousedown',drag);
+    grips.forEach(function(g){g.removeEventListener('mousedown',resize);});
+    $window.removeEventListener('resize',resizeViewport);
+  });
+}
+angular.module('beamng.apps').directive('soulsAiHud',['$rootScope','$compile','$window',function floatingLauncherFactory($rootScope,$compile,$window){
+  // The actual window lives under the root UI scope, not the current HUD layout.
+  // An explicit close destroys the window; changing layouts does not.
+  var instance=null, dismissed=false;
+  function open(){
+    if(instance)return;
+    var doc=$window.document;
+    if(!doc.body)return;
+    var layer=doc.createElement('div'), windowScope=$rootScope.$new(true);
+    layer.setAttribute('data-souls-ai-overlay','true');
+    layer.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;';
+    var current={scope:windowScope,layer:layer};
+    instance=current;dismissed=false;
+    function cleanup(){
+      if(instance===current)instance=null;
+      angular.element(layer).remove();
+    }
+    windowScope.$on('$destroy',cleanup);
+    windowScope.closeWindow=function(){if(instance!==current)return;dismissed=true;windowScope.$destroy();};
+    try{
+      doc.body.appendChild(layer);
+      var node=$compile('<souls-ai-hud-window></souls-ai-hud-window>')(windowScope);
+      angular.element(layer).append(node);
+    }catch(e){windowScope.$destroy();throw e;}
+  }
+  return {restrict:'EA',replace:true,scope:true,
+    template:'<div style="width:100%;height:100%;pointer-events:none;"><button type="button" ng-show="!saiWindowOpen()" ng-click="saiOpenWindow()" style="pointer-events:auto;background:#243141;color:#e8edf5;border:1px solid #485b71;border-radius:4px;padding:4px 8px;cursor:pointer;font:12px Segoe UI,Arial,sans-serif;">Открыть Souls AI</button></div>',
+    link:function(scope){
+      scope.saiWindowOpen=function(){return !!instance;};
+      scope.saiOpenWindow=open;
+      if(!dismissed)open();
+    }};
+}]);
+angular.module('beamng.apps').directive('soulsAiHudWindow',['$interval','$window',function($interval,$window){return {restrict:'EA',replace:true,templateUrl:ROOT+'app.html',link:function(scope,element){
   var saved=load(), pending=null, lastContext=0,lastVehicle=0, seq=Math.floor(Date.now()%1000000000), dead=false;
   scope.cfg=normalize(saved.config);scope.groups=groups;scope.tab='main';scope.collapsed=false;scope.ctx={id:-1};scope.actual=null;scope.overrideNotice='';scope.message='Ожидание Lua…';scope.isError=false;scope.slotName='A';scope.slots=saved.slots||{};scope.stopDistance=20;scope.age='';
   scope.adv={routeKind:'targets',nodes:'',speeds:'',aggressionMode:'fixed',laneDist:30,laneOffset:1,avoidJunction:false,mode:'random',targetId:-1,x:0,y:0,z:0,slotSpeed:20,fastPhysics:false,recordSpeed:false,confirmReplay:false,queryFrom:'',queryTo:'',scriptDebug:'off'};
@@ -121,6 +258,7 @@ angular.module('beamng.apps').directive('soulsAiHud',['$interval',function($inte
   scope.$on('SoulsAIHudVehicle',function(_,d){scope.$evalAsync(function(){if(d&&d.id===scope.ctx.id){scope.actual=d;lastVehicle=Date.now();}});});
   scope.$on('SoulsAIHudOverride',function(_,d){scope.$evalAsync(function(){if(!d||d.id!==scope.ctx.id)return;var names={steering:'руль',throttle:'газ',brake:'тормоз',parkingbrake:'ручник'};scope.overrideNotice=d.ok?'Ручное управление: '+(names[d.control]||d.control):'Ошибка перехвата: '+d.message;tell(scope.overrideNotice,!d.ok);poll();});});
   scope.$on('SoulsAIHudResult',function(_,d){scope.$evalAsync(function(){if(!d||!pending||d.request!==pending.n)return;pending=null;tell(d.ok?'Выполнено в Vehicle Lua: '+d.action:d.message,!d.ok);});});
+  attachFloatingGeometry(scope,element,$window);
   var timer=$interval(poll,750);poll();scope.$on('$destroy',function(){dead=true;$interval.cancel(timer);});
 }};}]);
 })();

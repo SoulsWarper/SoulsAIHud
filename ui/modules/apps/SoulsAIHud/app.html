@@ -38,8 +38,23 @@
   .sai-root .sai-top .sai-buttons{gap:4px}
   .sai-root .sai-top .sai-hint{margin:2px 0 0;font-size:10px;line-height:1.2}
   .sai-root.sai-compact footer{padding:3px 6px;max-height:35px;font-size:10px}
+  /* The portal occupies the UI viewport; only this window accepts input. */
+  .sai-root{position:absolute;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  .sai-root header{cursor:move;user-select:none;-webkit-user-select:none}
+  .sai-root header button{cursor:pointer;flex-shrink:0}
+  .sai-root header .sai-brand{overflow:hidden;text-overflow:ellipsis}
+  .sai-root header>div{flex:1;min-width:0}
+  .sai-root .sai-grips{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:10}
+  .sai-root [data-sai-resize]{position:absolute;pointer-events:auto;user-select:none;-webkit-user-select:none}
+  .sai-root [data-sai-resize=e]{right:0;top:24px;bottom:14px;width:7px;cursor:ew-resize}
+  .sai-root [data-sai-resize=s]{bottom:0;left:0;right:14px;height:7px;cursor:ns-resize}
+  .sai-root [data-sai-resize=se]{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 58%,#7391ae 59%,#7391ae 64%,transparent 65%,transparent 78%,#7391ae 79%,#7391ae 84%,transparent 85%)}
+  .sai-root.sai-compact [data-sai-resize=e]{bottom:0}
+  .sai-root.sai-compact [data-sai-resize=s],.sai-root.sai-compact [data-sai-resize=se]{display:none}
+  .sai-root.sai-moving,.sai-root.sai-moving *{user-select:none!important;-webkit-user-select:none!important}
+  .sai-root footer{padding-right:17px}
   </style>
-  <header><div><div class="sai-brand">SOULS AI <span style="color:#7db8e8">/ LAB</span></div><div class="sai-sub">AUTOPILOT · BEAMNG 0.40</div></div><span class="sai-chip" ng-class="{on:active()}">{{mode()}}</span><button class="sai-small" ng-click="hideHelp();collapsed=!collapsed" title="Свернуть или развернуть настройки">{{collapsed?'▾':'▴'}}</button></header>
+  <header title="Перетащите заголовок, чтобы переместить окно"><div><div class="sai-brand">SOULS AI <span style="color:#7db8e8">/ LAB</span></div><div class="sai-sub">AUTOPILOT · BEAMNG 0.40</div></div><span class="sai-chip" ng-class="{on:active()}">{{mode()}}</span><button class="sai-small" ng-click="hideHelp();collapsed=!collapsed" title="Свернуть или развернуть настройки">{{collapsed?'▾':'▴'}}</button><button type="button" class="sai-small" ng-click="resetWindowGeometry()" title="Сбросить положение и размер окна" aria-label="Сбросить окно">↺</button><button type="button" class="sai-small" ng-click="closeWindow()" title="Закрыть окно (AI не отключается)" aria-label="Закрыть окно">×</button></header>
   <div class="sai-top">
     <div class="sai-stats"><div class="sai-speed">{{hasVehicle()?(ctx.speed|number:0):'—'}} <small>км/ч</small></div><div class="sai-route" title="{{ctx.target}}">{{ctx.routePoints>0?'GPS: '+ctx.routePoints+' точек':'GPS: нет маршрута'}}{{ctx.target?' · '+ctx.target+' · '+(ctx.offset|number:1)+' м':''}}</div></div>
     <div class="sai-quick">
@@ -117,4 +132,5 @@
   </div>
   <div class="sai-actions" ng-show="!collapsed"><button class="sai-apply" ng-click="action('apply')" ng-disabled="!hasVehicle()||isBusy()">Применить всё</button><button ng-click="action('params')" ng-disabled="!hasVehicle()||isBusy()">Только 21</button><button ng-click="save()">Сохранить</button></div>
   <footer ng-class="{error:isError}">{{message}}</footer>
+  <div class="sai-grips" aria-hidden="true"><div data-sai-resize="e" title="Изменить ширину"></div><div data-sai-resize="s" title="Изменить высоту"></div><div data-sai-resize="se" title="Изменить размер"></div></div>
 </div>
