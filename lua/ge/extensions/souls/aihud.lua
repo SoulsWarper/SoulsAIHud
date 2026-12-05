@@ -196,6 +196,10 @@ function M.dispatch(action,expected,request,o,p,arg)
       o=validateOptions(o); p=validateParams(p)
       code=takeoverChunk(o)..armChunk(o,request)..extra(o).." ai.setParameters("..tab(p).."); "..debugChunk(o.debug)
       if targetById[id] then targetById[id].token=request end
+    elseif action=="quickDrive" then
+      assert(type(arg)=="table" and finite(arg.speed) and arg.speed>=0 and arg.speed<=1000,"Invalid speed (0..1000 km/h)")
+      assert(finite(arg.risk) and arg.risk>=0 and arg.risk<=1,"Invalid risk (0..1)")
+      code="ai.setSpeed("..literal(arg.speed/3.6).."); ai.setAggression("..literal(arg.risk)..");"
     elseif action=="params" then code="ai.setParameters("..tab(validateParams(p))..");"
     elseif action=="stop" then code=disarmChunk().."if extensions.souls_aihudScript and extensions.souls_aihudScript.isRecording() then extensions.souls_aihudScript.stopRecord() else ai.setMode('disabled') end;"..gearboxFinishChunk("manual-stop"); targetById[id]=nil
     elseif action=="brake" then code="if extensions.souls_aihudScript and extensions.souls_aihudScript.isRecording() then extensions.souls_aihudScript.stopRecord() end; ai.setMode('stop');"; targetById[id]=nil

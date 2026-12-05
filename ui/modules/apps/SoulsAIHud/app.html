@@ -14,22 +14,31 @@
   .sai-root sai-choice .sai-choice-list button{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:26px}
   .sai-root sai-choice .sai-choice-list button.selected{background:#254f77;border-color:#80b5e3}
   .sai-root sai-choice button:focus{border-color:#7eb9ee}
+  .sai-root header{flex-shrink:0}
+  .sai-root .sai-quick{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:end;margin:0 0 8px}
+  .sai-root .sai-quick label{display:flex;flex-direction:column;gap:3px;min-width:0;color:#dce5ef;font-size:11px}
+  .sai-root .sai-quick input{width:100%;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
+  .sai-root .sai-quick button{background:#254f77;border-color:#5786b5;font-size:11px;min-height:29px}
+  .sai-root.sai-compact .sai-help{height:auto;max-height:68px}
   </style>
-  <header><div><div class="sai-brand">SOULS AI <span style="color:#7db8e8">/ LAB</span></div><div class="sai-sub">AUTOPILOT · BEAMNG 0.40</div></div><span class="sai-chip" ng-class="{on:active()}">{{mode()}}</span><button class="sai-small" ng-click="collapsed=!collapsed" title="Свернуть или развернуть настройки">{{collapsed?'▾':'▴'}}</button></header>
+  <header><div><div class="sai-brand">SOULS AI <span style="color:#7db8e8">/ LAB</span></div><div class="sai-sub">AUTOPILOT · BEAMNG 0.40</div></div><span class="sai-chip" ng-class="{on:active()}">{{mode()}}</span><button class="sai-small" ng-click="hideHelp();collapsed=!collapsed" title="Свернуть или развернуть настройки">{{collapsed?'▾':'▴'}}</button></header>
   <div class="sai-top">
     <div class="sai-stats"><div class="sai-speed">{{hasVehicle()?(ctx.speed|number:0):'—'}} <small>км/ч</small></div><div class="sai-route" title="{{ctx.target}}">{{ctx.routePoints>0?'GPS: '+ctx.routePoints+' точек':'GPS: нет маршрута'}}<br>{{ctx.target?'Цель: '+ctx.target+' · '+(ctx.offset|number:1)+' м':''}}</div></div>
+    <div class="sai-quick">
+      <label ng-mouseenter="showHelp('Целевая или предельная скорость, км/ч. Используется выбранный режим скорости.')" ng-mouseleave="hideHelp()" title="Целевая или предельная скорость, км/ч."><span>Скорость, км/ч</span><input type="number" ng-model="cfg.o.speed" min="0" max="1000" step="1"></label>
+      <label ng-mouseenter="showHelp('Агрессивность AI: 0.3 — спокойное вождение, 1 — около предела сцепления.')" ng-mouseleave="hideHelp()" title="Агрессивность AI: 0.3–1 по документации."><span>Риск</span><input type="number" ng-model="cfg.o.risk" min="0" max="1" step="0.01"></label>
+      <button type="button" ng-click="action('quickDrive')" ng-disabled="!hasVehicle()||isBusy()" ng-mouseenter="showHelp('Применяет только скорость и риск, без перезапуска маршрута и изменения остальных настроек.')" ng-mouseleave="hideHelp()" title="Применить только скорость и риск">Применить</button>
+    </div>
     <div class="sai-buttons"><button class="sai-start" ng-click="action('start')" ng-disabled="!canStart()">▶ Старт GPS</button><button class="sai-stop" ng-click="action('stop')" ng-disabled="!hasVehicle()">■ Выкл.</button><button ng-click="action('brake')" ng-disabled="!hasVehicle()" title="AI тормозит до остановки, затем отключается">Тормоз</button></div>
     <div class="sai-hint" ng-if="actual && actual.override && actual.override.armed">Перехват ввода: активен</div>
     <div class="sai-hint" ng-if="actual && actual.gearbox && actual.gearbox.last" ng-style="{'color': actual.gearbox.last.ok ? '#9fe0bb' : '#ffb5a7'}">{{actual.gearbox.last.ok ? ('КПП восстановлена: '+(actual.gearbox.last.mode==='realistic'?'Реализм':'Аркада')) : ('КПП: '+actual.gearbox.last.message)}}</div>
     <div class="sai-hint" ng-if="overrideNotice" style="color:#ffcb90">{{overrideNotice}}</div>
   </div>
   <nav ng-show="!collapsed"><button ng-class="{active:tab==='main'}" ng-click="hideHelp();tab='main'">Управление</button><button ng-class="{active:tab==='params'}" ng-click="hideHelp();tab='params'">Параметры 21</button><button ng-class="{active:tab==='lab'}" ng-click="hideHelp();tab='lab'">Диагностика</button><button ng-class="{active:tab==='advanced'}" ng-click="hideHelp();tab='advanced'">API+</button></nav>
-  <div class="sai-help" ng-show="!collapsed" role="tooltip">{{help || 'Наведи курсор на параметр для описания.'}}</div>
+  <div class="sai-help" ng-show="!collapsed || help" role="tooltip">{{help || 'Наведи курсор на параметр для описания.'}}</div>
   <div class="sai-scroll" ng-show="!collapsed">
     <section ng-show="tab==='main'">
       <div class="sai-section">Движение</div>
-      <div class="sai-row" ng-mouseenter="showHelp('Целевая или предельная скорость, км/ч. Lua получает м/с; поведение зависит от режима скорости.')" ng-mouseleave="hideHelp()" title="Целевая или предельная скорость, км/ч. Lua получает м/с; поведение зависит от режима скорости."><label>Скорость, км/ч <span class="sai-key">routeSpeed</span></label><input type="number" ng-model="cfg.o.speed" min="0" max="1000" step="1"></div>
-      <div class="sai-row" ng-mouseenter="showHelp('Агрессивность AI: 0.3 — спокойное вождение, 1 — около предела сцепления по документации. Реальная скорость зависит от траектории и сцепления.')" ng-mouseleave="hideHelp()" title="Агрессивность AI: 0.3 — спокойное вождение, 1 — около предела сцепления по документации. Реальная скорость зависит от траектории и сцепления."><label>Риск <span class="sai-key">aggression</span></label><input type="number" ng-model="cfg.o.risk" min="0" max="1" step="0.01"></div>
       <div class="sai-row" ng-mouseenter="showHelp('limit — потолок; set — целевая скорость; legal — ограничения дороги; off — без пользовательского ограничения.')" ng-mouseleave="hideHelp()" title="limit — потолок; set — целевая скорость; legal — ограничения дороги; off — без пользовательского ограничения."><label>Режим скорости</label><sai-choice ng-model="cfg.o.speedMode" sai-options="enums.speedMode"></sai-choice></div>
       <div class="sai-row" ng-mouseenter="showHelp('on — движение по разрешённой стороне дороги; влияет и на поиск маршрута. off — разрешает более свободное использование дороги.')" ng-mouseleave="hideHelp()" title="on — движение по разрешённой стороне дороги; влияет и на поиск маршрута. off — разрешает более свободное использование дороги."><label>Держаться полосы</label><sai-choice ng-model="cfg.o.lane" sai-options="enums.lane"></sai-choice></div>
       <div class="sai-row" ng-mouseenter="showHelp('on — включить объезд; off — отключить; auto — зависит от режима, в manual обычно выключен.')" ng-mouseleave="hideHelp()" title="on — включить объезд; off — отключить; auto — зависит от режима, в manual обычно выключен."><label>Объезд машин</label><sai-choice ng-model="cfg.o.avoid" sai-options="enums.avoid"></sai-choice></div>
