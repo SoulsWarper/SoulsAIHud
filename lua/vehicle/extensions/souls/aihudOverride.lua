@@ -53,7 +53,8 @@ local function consider(kind,value,filter,source)
   if not armed or not config.enabled or not localFilter(filter,source) or type(value)~='number' then return end
   if kind=='steering' then
     if config.steering and abs(value)>=config.steerThreshold then takeover(kind,value) end
-  elseif kind=='throttle' or kind=='brake' or kind=='clutch' or kind=='parkingbrake' then
+  -- Clutch (including a keyboard Shift binding) is passed through without takeover.
+  elseif kind=='throttle' or kind=='brake' or kind=='parkingbrake' then
     if config.pedals and abs(value)>=config.pedalThreshold then takeover(kind,value) end
   end
 end

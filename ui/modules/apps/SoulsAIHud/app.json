@@ -1,7 +1,7 @@
 {
   "name": "Souls AI • Autopilot Lab",
   "author": "SoulsWarper / OpenAI",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "GPS autopilot, live AI parameters, Russian hover help, advanced AI API, takeover and gearbox restore for BeamNG 0.40.",
   "directive": "soulsAiHud",
   "domElement": "<souls-ai-hud></souls-ai-hud>",

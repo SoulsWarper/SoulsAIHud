@@ -20,13 +20,31 @@
   .sai-root .sai-quick input{width:100%;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
   .sai-root .sai-quick button{background:#254f77;border-color:#5786b5;font-size:11px;min-height:29px}
   .sai-root.sai-compact .sai-help{height:auto;max-height:68px}
+  /* Compact, pinned controls, also when the settings are collapsed. */
+  .sai-root header{padding:4px 7px;gap:5px}
+  .sai-root .sai-brand{font-size:12px;letter-spacing:.7px;white-space:nowrap}
+  .sai-root .sai-sub{display:none}
+  .sai-root .sai-chip{font-size:9px;padding:2px 5px}
+  .sai-root header .sai-small{min-height:20px;padding:1px 5px}
+  .sai-root .sai-top{padding:4px 6px}
+  .sai-root .sai-stats{margin-bottom:4px;gap:5px}
+  .sai-root .sai-speed{font-size:18px;white-space:nowrap}
+  .sai-root .sai-speed small{font-size:10px}
+  .sai-root .sai-route{font-size:10px;max-width:70%;min-width:0}
+  .sai-root .sai-quick{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;gap:4px;align-items:center;margin-bottom:4px}
+  .sai-root .sai-quick label{flex-direction:row;align-items:center;gap:3px;font-size:10px;white-space:nowrap}
+  .sai-root .sai-quick input{flex:1 1 0;width:0;min-width:0;min-height:23px;padding:2px 3px;font-size:12px}
+  .sai-root .sai-quick button,.sai-root .sai-top .sai-buttons button{min-height:23px;padding:2px 5px;font-size:11px}
+  .sai-root .sai-top .sai-buttons{gap:4px}
+  .sai-root .sai-top .sai-hint{margin:2px 0 0;font-size:10px;line-height:1.2}
+  .sai-root.sai-compact footer{padding:3px 6px;max-height:35px;font-size:10px}
   </style>
   <header><div><div class="sai-brand">SOULS AI <span style="color:#7db8e8">/ LAB</span></div><div class="sai-sub">AUTOPILOT · BEAMNG 0.40</div></div><span class="sai-chip" ng-class="{on:active()}">{{mode()}}</span><button class="sai-small" ng-click="hideHelp();collapsed=!collapsed" title="Свернуть или развернуть настройки">{{collapsed?'▾':'▴'}}</button></header>
   <div class="sai-top">
-    <div class="sai-stats"><div class="sai-speed">{{hasVehicle()?(ctx.speed|number:0):'—'}} <small>км/ч</small></div><div class="sai-route" title="{{ctx.target}}">{{ctx.routePoints>0?'GPS: '+ctx.routePoints+' точек':'GPS: нет маршрута'}}<br>{{ctx.target?'Цель: '+ctx.target+' · '+(ctx.offset|number:1)+' м':''}}</div></div>
+    <div class="sai-stats"><div class="sai-speed">{{hasVehicle()?(ctx.speed|number:0):'—'}} <small>км/ч</small></div><div class="sai-route" title="{{ctx.target}}">{{ctx.routePoints>0?'GPS: '+ctx.routePoints+' точек':'GPS: нет маршрута'}}{{ctx.target?' · '+ctx.target+' · '+(ctx.offset|number:1)+' м':''}}</div></div>
     <div class="sai-quick">
-      <label ng-mouseenter="showHelp('Целевая или предельная скорость, км/ч. Используется выбранный режим скорости.')" ng-mouseleave="hideHelp()" title="Целевая или предельная скорость, км/ч."><span>Скорость, км/ч</span><input type="number" ng-model="cfg.o.speed" min="0" max="1000" step="1"></label>
-      <label ng-mouseenter="showHelp('Агрессивность AI: 0.3 — спокойное вождение, 1 — около предела сцепления.')" ng-mouseleave="hideHelp()" title="Агрессивность AI: 0.3–1 по документации."><span>Риск</span><input type="number" ng-model="cfg.o.risk" min="0" max="1" step="0.01"></label>
+      <label ng-mouseenter="showHelp('Целевая или предельная скорость, км/ч. Используется выбранный режим скорости.')" ng-mouseleave="hideHelp()" title="Целевая или предельная скорость, км/ч."><span>км/ч</span><input aria-label="Целевая скорость, км/ч" type="number" ng-model="cfg.o.speed" min="0" max="1000" step="1"></label>
+      <label ng-mouseenter="showHelp('Агрессивность AI: 0.3 — спокойное вождение, 1 — около предела сцепления.')" ng-mouseleave="hideHelp()" title="Агрессивность AI: 0.3–1 по документации."><span>Риск</span><input aria-label="Риск AI" type="number" ng-model="cfg.o.risk" min="0" max="1" step="0.01"></label>
       <button type="button" ng-click="action('quickDrive')" ng-disabled="!hasVehicle()||isBusy()" ng-mouseenter="showHelp('Применяет только скорость и риск, без перезапуска маршрута и изменения остальных настроек.')" ng-mouseleave="hideHelp()" title="Применить только скорость и риск">Применить</button>
     </div>
     <div class="sai-buttons"><button class="sai-start" ng-click="action('start')" ng-disabled="!canStart()">▶ Старт GPS</button><button class="sai-stop" ng-click="action('stop')" ng-disabled="!hasVehicle()">■ Выкл.</button><button ng-click="action('brake')" ng-disabled="!hasVehicle()" title="AI тормозит до остановки, затем отключается">Тормоз</button></div>
@@ -49,8 +67,8 @@
       <div ng-show="cfg.o.overrideEnabled">
         <div class="sai-row" ng-mouseenter="showHelp('Отслеживать ручной ввод руления, включая клавиатуру. FFB может вызвать ложное отключение.')" ng-mouseleave="hideHelp()" title="Отслеживать ручной ввод руления, включая клавиатуру. FFB может вызвать ложное отключение."><label>Руль / клавиши поворота</label><input type="checkbox" ng-model="cfg.o.overrideSteering"></div>
         <div class="sai-row" ng-show="cfg.o.overrideSteering" ng-mouseenter="showHelp('Доля полного хода оси руления, с которой происходит перехват. 0.12 = 12%.')" ng-mouseleave="hideHelp()" title="Доля полного хода оси руления, с которой происходит перехват. 0.12 = 12%."><label>Порог руля (0.01–1)</label><input type="number" ng-model="cfg.o.overrideSteerThreshold" min="0.01" max="1" step="0.01"></div>
-        <div class="sai-row" ng-mouseenter="showHelp('Отслеживать газ, тормоз, сцепление и ручник.')" ng-mouseleave="hideHelp()" title="Отслеживать газ, тормоз, сцепление и ручник."><label>Педали / ручник</label><input type="checkbox" ng-model="cfg.o.overridePedals"></div>
-        <div class="sai-row" ng-show="cfg.o.overridePedals" ng-mouseenter="showHelp('Доля полного хода педали для перехвата. 0.05 = 5%.')" ng-mouseleave="hideHelp()" title="Доля полного хода педали для перехвата. 0.05 = 5%."><label>Порог педалей (0.01–1)</label><input type="number" ng-model="cfg.o.overridePedalThreshold" min="0.01" max="1" step="0.01"></div>
+        <div class="sai-row" ng-mouseenter="showHelp('Отслеживать газ, тормоз и ручник. Сцепление не отключает AI.')" ng-mouseleave="hideHelp()" title="Отслеживать газ, тормоз и ручник. Сцепление не отключает AI."><label>Газ / тормоз / ручник</label><input type="checkbox" ng-model="cfg.o.overridePedals"></div>
+        <div class="sai-row" ng-show="cfg.o.overridePedals" ng-mouseenter="showHelp('Доля полного хода газа или тормоза для перехвата. 0.05 = 5%. Сцепление исключено.')" ng-mouseleave="hideHelp()" title="Доля полного хода газа или тормоза для перехвата. 0.05 = 5%. Сцепление исключено."><label>Порог педалей (0.01–1)</label><input type="number" ng-model="cfg.o.overridePedalThreshold" min="0.01" max="1" step="0.01"></div>
         <p class="sai-hint">Порог — доля оси ввода. При срабатывании AI отключается, без автопродолжения. FFB может физически двигать руль: при ложных срабатываниях увеличьте порог либо отключите перехват руля. Настройки действуют после «Применить всё» / «Старт GPS».</p>
       </div>
       <div class="sai-section">Планирование</div>
