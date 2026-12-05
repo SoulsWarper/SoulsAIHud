@@ -9,13 +9,27 @@ local function localFilter(filter, source)
   return (source == nil or source == 'local') and
     (filter == 0 or filter == 1 or filter == 2 or filter == 3)
 end
-local function active()
+-- Keep the session armed while the local player is in another vehicle.
+local function localPlayerSeated()
+  if not playerInfo then return false end
+  if type(playerInfo.firstPlayerSeated)=='boolean' then return playerInfo.firstPlayerSeated end
+  return playerInfo.anyPlayerSeated==true
+end
+local function sessionActive()
   if not armed or not config.enabled then return false end
-  if playerInfo and playerInfo.anyPlayerSeated == false then armed=false; return false end
   if not ai or not ai.getState then return false end
   local s=ai.getState()
-  if not s or s.mode=='disabled' then armed=false; return false end
+  if not s then return false end
+  if s.mode=='disabled' then armed=false; token=nil; return false end
   return true
+end
+local function active()
+  return sessionActive() and localPlayerSeated()
+end
+-- Expire finished routes even while the player is driving another vehicle.
+-- No polling from the HUD is needed to keep takeover armed.
+function M.updateGFX()
+  if armed then sessionActive() end
 end
 local function takeover(kind, value)
   if not active() then return end
@@ -82,8 +96,8 @@ function M.arm(session)
 end
 function M.disarm() armed=false; token=nil end
 function M.getStatus()
-  if armed then active() end
-  return {armed=armed,reason=reason,installed=wrappers.event~=nil and input.event==wrappers.event}
+  local enabled=active()
+  return {armed=enabled,suspended=armed and not enabled,reason=reason,installed=wrappers.event~=nil and input.event==wrappers.event}
 end
 function M.onReset() M.disarm(); reason=nil end
 function M.onExtensionUnloaded()

@@ -253,10 +253,7 @@ end
 function M.onManualOverride(id,token)
   if targetById[id] and targetById[id].token==token then targetById[id]=nil end
 end
-function M.onVehicleSwitched(oldId,newId,player)
-  if (player~=nil and player~=0) or oldId==newId or type(oldId)~="number" then return end
-  local v=be:getObjectByID(oldId)
-  if v then v:queueLuaCommand(disarmChunk()) end
-end
+-- A vehicle switch is not the end of an AI session.
+-- Vehicle Lua gates takeover by playerInfo.firstPlayerSeated instead.
 function M.onClientEndMission() targetById={} end
 return M
