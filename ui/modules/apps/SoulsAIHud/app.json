@@ -1,0 +1,18 @@
+{
+  "name": "Souls AI • Autopilot Lab",
+  "author": "SoulsWarper / OpenAI",
+  "version": "1.2.0",
+  "description": "GPS autopilot, live AI parameters, manual input takeover, gearbox restore and debugging for BeamNG 0.40.",
+  "directive": "soulsAiHud",
+  "domElement": "<souls-ai-hud></souls-ai-hud>",
+  "css": {
+    "width": "390px",
+    "height": "580px",
+    "top": "90px",
+    "right": "24px"
+  },
+  "preserveAspectRatio": false,
+  "types": [
+    "ui.apps.categories.vehicle_info"
+  ]
+}
