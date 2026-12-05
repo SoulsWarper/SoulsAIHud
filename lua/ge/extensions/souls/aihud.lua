@@ -64,7 +64,7 @@ local function validateOptions(o)
   assert(oneOf(o.profile,{"Back","ForwBack","default"}),"Invalid profile")
   assert(oneOf(o.traction,{1,2}),"Invalid traction model")
   assert(type(o.racing)=="boolean","Invalid racing option")
-  assert(oneOf(o.debug,{"keep","off","speeds","target","route","trajectory","rays","all"}),"Invalid debug option")
+  assert(oneOf(o.debug,{"keep","off","speeds","target","route","trajectory"}),"Invalid debug option")
   assert(finite(o.drivability) and o.drivability>=0 and o.drivability<=1,"Invalid drivability (0..1)")
   assert(type(o.recovery)=="boolean","Invalid recovery option")
   assert(type(o.overrideEnabled)=="boolean" and type(o.overrideSteering)=="boolean" and type(o.overridePedals)=="boolean","Invalid takeover switches")
@@ -141,7 +141,7 @@ local function armChunk(o,request)
   return "if ai.getState().mode~='disabled' then "..overrideRef..".arm("..literal(request)..") end; "
 end
 local function debugChunk(mode)
-  if mode=="keep" then return "" end
+  if mode=="keep" then return "local dm=ai.getState().debugMode; if dm=='rays' or dm=='all' then ai.setVehicleDebugMode({debugMode='off'}) end;" end
   return "ai.setVehicleDebugMode({debugMode="..literal(mode).."});"
 end
 function M.poll()
@@ -200,7 +200,7 @@ function M.dispatch(action,expected,request,o,p,arg)
     elseif action=="stop" then code=disarmChunk().."if extensions.souls_aihudScript and extensions.souls_aihudScript.isRecording() then extensions.souls_aihudScript.stopRecord() else ai.setMode('disabled') end;"..gearboxFinishChunk("manual-stop"); targetById[id]=nil
     elseif action=="brake" then code="if extensions.souls_aihudScript and extensions.souls_aihudScript.isRecording() then extensions.souls_aihudScript.stopRecord() end; ai.setMode('stop');"; targetById[id]=nil
     elseif action=="debug" then
-      assert(oneOf(arg,{"off","speeds","target","route","trajectory","rays","all"}),"Invalid debug mode"); code=debugChunk(arg)
+      assert(oneOf(arg,{"off","speeds","target","route","trajectory"}),"Invalid debug mode"); code=debugChunk(arg)
     elseif action=="dump" then code="ai.dumpParameters(); dump(ai.getState());"
     elseif action=="dumpRoute" then code="ai.dumpCurrentRoute();"
     elseif action=="stopPoint" then assert(finite(arg) and arg>=0,"Invalid stop distance"); code="ai.setStopPoint(nil,"..literal(arg)..");"
