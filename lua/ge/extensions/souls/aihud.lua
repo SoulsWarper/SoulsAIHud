@@ -23,6 +23,8 @@ local specs = {
 }
 local M = {}
 local targetById = {}
+local hotkeyProfilePath = '/settings/souls_aihud_hotkey.json'
+local hotkeyRequest = 0
 local function finite(v) return type(v)=="number" and v==v and math.abs(v)<math.huge end
 local function literal(v)
   if type(v)=="string" then return string.format("%q", v) end
@@ -102,6 +104,57 @@ local function getVehicle(expected)
   return v,id
 end
 local function emit(kind,data) guihooks.trigger(kind,data) end
+-- A separate GE-side snapshot makes the bind independent of the UI lifecycle.
+-- Only fully validated profiles are eligible for a keyboard start.
+local function hotkeyProfile(o,p)
+  validateOptions(o)
+  local params=validateParams(p)
+  for k in pairs(specs) do assert(params[k]~=nil, "Missing parameter: "..k) end
+  local options={}
+  for _,k in ipairs({"speed","risk","laps","speedMode","lane","avoid","profile","traction","racing","debug","drivability","recovery","overrideEnabled","overrideSteering","overridePedals","overrideSteerThreshold","overridePedalThreshold"}) do
+    options[k]=o[k]
+  end
+  return {version=1,o=options,p=params}
+end
+local function hotkeyNotice(message,ok)
+  if log then log(ok and "I" or "W","SoulsAIHud",message) end
+  emit("SoulsAIHudHotkeyNotice",{message=message,ok=ok})
+  if guihooks and type(guihooks.message)=="function" then
+    pcall(guihooks.message,message,4,"souls_aihud_hotkey")
+  end
+end
+function M.saveHotkeyProfile(o,p)
+  local ok,err=pcall(function()
+    local profile=hotkeyProfile(o,p)
+    assert(jsonWriteFile(hotkeyProfilePath,profile,true)~=false,"Cannot write hotkey profile")
+    local saved=jsonReadFile(hotkeyProfilePath)
+    assert(type(saved)=="table" and saved.version==1 and type(saved.o)=="table" and type(saved.p)=="table","Cannot read saved hotkey profile")
+    for k,v in pairs(profile.o) do
+      local actual=saved.o[k]
+      assert(actual==v or (finite(actual) and finite(v) and math.abs(actual-v)<=1e-12*math.max(1,math.abs(v))),"Hotkey profile verification failed: "..k)
+    end
+    for k,v in pairs(profile.p) do
+      local actual=saved.p[k]
+      assert(actual==v or (finite(actual) and finite(v) and math.abs(actual-v)<=1e-12*math.max(1,math.abs(v))),"Hotkey profile verification failed: "..k)
+    end
+  end)
+  if not ok then hotkeyNotice("Профиль клавиши AI не сохранён: "..tostring(err),false) end
+  return ok
+end
+function M.startFromBinding()
+  local ok,err=pcall(function()
+    local v,id=getVehicle()
+    assert(gps(),"Сначала укажи цель GPS")
+    local saved=jsonReadFile(hotkeyProfilePath)
+    assert(type(saved)=="table" and saved.version==1,"Сначала открой Souls AI и нажми «Сохранить»")
+    local profile=hotkeyProfile(saved.o,saved.p)
+    hotkeyRequest=hotkeyRequest-1
+    -- Use a distinct negative request ID so HUD acknowledgements cannot collide.
+    M.dispatch("start",id,hotkeyRequest,profile.o,profile.p)
+  end)
+  if not ok then hotkeyNotice("Souls AI: "..tostring(err),false) end
+  return ok
+end
 local function reportCode(id)
   local keys={}
   for k in pairs(specs) do keys[#keys+1]=literal(k) end
@@ -110,7 +163,11 @@ local function reportCode(id)
 end
 local function send(v,id,code,action,request)
   local feedback="guihooks.trigger('SoulsAIHudResult',{id="..id..",request="..request..",action="..literal(action)..",ok=ok,message=ok and 'Vehicle Lua completed' or tostring(err)})"
-  v:queueLuaCommand("local ok,err=pcall(function() "..code.." end); "..feedback.."; local ok2,err2=pcall(function() "..reportCode(id).." end); if not ok2 then print('[Souls AI HUD] '..tostring(err2)) end")
+  local hotkeyFeedback=""
+  if request<0 then
+    hotkeyFeedback="; if obj and obj.queueGameEngineLua then obj:queueGameEngineLua('if extensions.souls_aihud then extensions.souls_aihud.onHotkeyResult("..id..","..request..",'..tostring(ok)..','..string.format('%q',ok and '' or tostring(err))..') end') end"
+  end
+  v:queueLuaCommand("local ok,err=pcall(function() "..code.." end); "..feedback..hotkeyFeedback.."; local ok2,err2=pcall(function() "..reportCode(id).." end); if not ok2 then print('[Souls AI HUD] '..tostring(err2)) end")
 end
 local function extra(o)
   return "ai.setSpeed("..literal(o.speed/3.6).."); ai.setSpeedMode("..literal(o.speedMode).."); ai.setAggression("..literal(o.risk).."); ai.setAvoidCars("..literal(o.avoid).."); ai.driveInLane("..literal(o.lane).."); ai.setRacing("..literal(o.racing).."); ai.setSpeedProfileMode("..(o.profile=="default" and "nil" or literal(o.profile)).."); ai.setTractionModel("..literal(o.traction).."); ai.setCutOffDrivability("..literal(o.drivability).."); ai.setRecoverOnCrash("..literal(o.recovery)..");"
@@ -252,7 +309,15 @@ function M.dispatch(action,expected,request,o,p,arg)
     send(v,id,code,action,request)
     M.poll()
   end)
-  if not ok then emit('SoulsAIHudResult',{id=expected,request=request,action=action,ok=false,message=tostring(err)}) end
+  if not ok then
+    emit('SoulsAIHudResult',{id=expected,request=request,action=action,ok=false,message=tostring(err)})
+    if finite(request) and request<0 then hotkeyNotice("Souls AI: "..tostring(err),false) end
+  end
+end
+function M.onHotkeyResult(id,request,ok,message)
+  if not finite(request) or request>=0 then return end
+  if ok then hotkeyNotice("Souls AI: команда запуска GPS выполнена",true)
+  else hotkeyNotice("Souls AI: "..tostring(message),false) end
 end
 function M.onManualOverride(id,token)
   if targetById[id] and targetById[id].token==token then targetById[id]=nil end

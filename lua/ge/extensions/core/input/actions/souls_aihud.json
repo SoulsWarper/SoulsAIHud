@@ -1,0 +1,11 @@
+{
+  "soulsAIHudStartGPS": {
+    "cat": "vehicle",
+    "order": 900,
+    "ctx": "tlua",
+    "actionMap": "Normal",
+    "onDown": "if not extensions.souls_aihud then extensions.load('souls_aihud') end; if extensions.souls_aihud then extensions.souls_aihud.startFromBinding() end",
+    "title": "Souls AI — Запустить AI по GPS",
+    "desc": "Запускает AI по текущему GPS-маршруту с последним сохранённым профилем Souls AI HUD."
+  }
+}
